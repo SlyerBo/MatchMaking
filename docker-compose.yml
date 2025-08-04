@@ -1,0 +1,46 @@
+services:
+  kafka:
+    image: bitnami/kafka:latest
+    environment:
+      - KAFKA_BROKER_ID=1
+      - KAFKA_ZOOKEEPER_CONNECT=zookeeper:2181
+      - KAFKA_LISTENERS=PLAINTEXT://:9092
+      - KAFKA_ADVERTISED_LISTENERS=PLAINTEXT://kafka:9092
+    ports:
+      - "9092:9092"
+    depends_on:
+      - zookeeper
+
+  zookeeper:
+    image: bitnami/zookeeper:latest
+    environment:
+      - ALLOW_ANONYMOUS_LOGIN=yes
+
+  redis:
+    image: redis:latest
+    ports:
+      - "6379:6379"
+
+  matchmaking.service:
+    build:
+      context: ./MatchMaking.Service
+    ports:
+      - "5000:80"
+    depends_on:
+      - kafka
+      - redis
+
+  matchmaking.worker:
+    build:
+      context: ./MatchMaking.Worker
+    depends_on:
+      - kafka
+      - redis
+    deploy:
+      replicas: 2
+
+# ----------------------
+# Directory Structure
+# /MatchMaking.Service (ASP.NET Core Web API)
+# /MatchMaking.Worker (BackgroundService)
+# ----------------------
